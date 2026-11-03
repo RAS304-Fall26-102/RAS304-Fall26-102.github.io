@@ -55,7 +55,7 @@ Each team member is responsible for a different portion of the robotic leg.
 | Preston | Main Nano | Kinematics, IR remote, RGB LED, communication |
 | Akshan | Driver Nano 1 | Servo motor and proposed display |
 | Bex | Driver Nano 2 | Linear actuator A, pressure sensor, status LED |
-| Kaushik | Driver Nano 3 | Linear actuator B with slide-pot position feedback and stall detection, LIS3DH IMU (jerk and impulse), UART feedback |
+| Kaushik | Driver Nano 3 | Linear actuator B with slide-pot position feedback and stall detection, ADXL343 IMU (jerk and impulse), UART feedback |
 
 ### Main Nano — Preston
 
@@ -99,7 +99,7 @@ This controller is responsible for:
 - Controlling linear actuator B (DFRobot FIT0577 N20 lead-screw motor) through a DRV8833 motor driver
 - Reading a slide potentiometer for the actuator's position (closed-loop control)
 - Monitoring motor current for stall detection (0.61 A current limit)
-- Reading the LIS3DH IMU (accelerometer) and computing jerk and impulse
+- Reading the ADXL343 IMU (accelerometer) and computing jerk and impulse
 - Sending IMU data and actuator status to the main Nano over UART
 
 Driver Nano 3 is powered by its own 9 V supply. Its only connection to the main Nano is the UART link (pins 1 and 2 of the ribbon cable) and a ground reference (pin 8). Full details are on [Kaushik's datasheet](https://kaushikgunasekaren.github.io/kgunase7_RAS304_F26/).
