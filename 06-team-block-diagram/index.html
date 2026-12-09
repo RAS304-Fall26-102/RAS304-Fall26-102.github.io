@@ -22,7 +22,7 @@
       
       
       <link rel="icon" href="../static/logo304.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
             
 
     
@@ -825,6 +825,56 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#team-connection-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Team Connection Table
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Team Connection Table">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#main-nano-driver-nano-3-kaushik-ribbon-header-j2-on-the-driver-board" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Main Nano ↔ Driver Nano 3 (Kaushik, ribbon header J2 on the driver board)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#main-nano-driver-nano-1-akshan" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Main Nano ↔ Driver Nano 1 (Akshan)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#main-nano-driver-nano-2-bex" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Main Nano ↔ Driver Nano 2 (Bex)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1285,6 +1335,56 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#team-connection-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Team Connection Table
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Team Connection Table">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#main-nano-driver-nano-3-kaushik-ribbon-header-j2-on-the-driver-board" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Main Nano ↔ Driver Nano 3 (Kaushik, ribbon header J2 on the driver board)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#main-nano-driver-nano-1-akshan" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Main Nano ↔ Driver Nano 1 (Akshan)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#main-nano-driver-nano-2-bex" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Main Nano ↔ Driver Nano 2 (Bex)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1728,8 +1828,7 @@
 </table>
 <p>These command names are proposed examples. The final message format will be determined during programming and testing.</p>
 <h3 id="ribbon-cable-connections">Ribbon Cable Connections</h3>
-<p>Each driver Nano connects to the main Nano with an 8-pin ribbon cable using the class-standard pinout.</p>
-<p>The connector pinout is:</p>
+<p>Each driver Nano connects to the main Nano with an 8-pin ribbon cable using the class-standard pinout. Each board has its own power supply, so the ribbon carries only the UART link and the shared ground reference that UART needs.</p>
 <table>
 <thead>
 <tr>
@@ -1760,6 +1859,182 @@
 </tr>
 </tbody>
 </table>
+<h3 id="team-connection-table">Team Connection Table</h3>
+<p>One table per ribbon cable. "From" is the board that drives the signal, "To" is the board that receives it. Main Nano pins are taken from the main Nano block diagram and are not yet confirmed by its schematic. Cells marked <em>TBD</em> have not been assigned on that board's datasheet yet.</p>
+<h4 id="main-nano-driver-nano-3-kaushik-ribbon-header-j2-on-the-driver-board">Main Nano ↔ Driver Nano 3 (Kaushik, ribbon header J2 on the driver board)</h4>
+<table>
+<thead>
+<tr>
+<th>Pin</th>
+<th>From</th>
+<th>To</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Main Nano RC0 (UART TX, to be confirmed)</td>
+<td>Driver Nano 3 RC7 (UART1 RX), J2-1, test point TP6</td>
+<td>Digital, UART</td>
+<td>Commands from the main Nano (<code>M&lt;deg&gt;</code>, <code>S</code>, <code>E</code>, <code>Q</code>, <code>C</code>), 115200 8N1, 3.3 V logic</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Driver Nano 3 RC6 (UART1 TX), J2-2, test point TP7</td>
+<td>Main Nano RC1 (UART RX, to be confirmed)</td>
+<td>Digital, UART</td>
+<td>Replies (<code>OK</code> / <code>ERR</code>) and the periodic status line (<code>D,...</code>: angle, target, state, motor current, IMU jerk/impulse)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>–</td>
+<td>Driver Nano 3 J3-1 (spare header, no Nano pin)</td>
+<td>Digital</td>
+<td>Not used</td>
+</tr>
+<tr>
+<td>4</td>
+<td>–</td>
+<td>Driver Nano 3 J3-2 (spare header, no Nano pin)</td>
+<td>Digital</td>
+<td>Not used</td>
+</tr>
+<tr>
+<td>5</td>
+<td>–</td>
+<td>Driver Nano 3 J3-3 (spare header, no Nano pin)</td>
+<td>Digital</td>
+<td>Not used</td>
+</tr>
+<tr>
+<td>6</td>
+<td>–</td>
+<td>Driver Nano 3 J3-4 (spare header, no Nano pin)</td>
+<td>Analog</td>
+<td>Not used</td>
+</tr>
+<tr>
+<td>7</td>
+<td>–</td>
+<td>Driver Nano 3 J3-5 (spare header, no Nano pin)</td>
+<td>Analog</td>
+<td>Not used</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Main Nano GND</td>
+<td>Driver Nano 3 GND</td>
+<td>Ground</td>
+<td>Shared ground reference for the UART; no power on the ribbon</td>
+</tr>
+</tbody>
+</table>
+<h4 id="main-nano-driver-nano-1-akshan">Main Nano ↔ Driver Nano 1 (Akshan)</h4>
+<table>
+<thead>
+<tr>
+<th>Pin</th>
+<th>From</th>
+<th>To</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Main Nano RA0 (UART TX, to be confirmed)</td>
+<td>Driver Nano 1 RF0 (UART RX)</td>
+<td>Digital, UART</td>
+<td>Servo position commands</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Driver Nano 1 RF1 (UART TX)</td>
+<td>Main Nano RA1 (UART RX, to be confirmed)</td>
+<td>Digital, UART</td>
+<td>Servo status</td>
+</tr>
+<tr>
+<td>3–5</td>
+<td>–</td>
+<td>–</td>
+<td>Digital</td>
+<td>Not used</td>
+</tr>
+<tr>
+<td>6–7</td>
+<td>–</td>
+<td>–</td>
+<td>Analog</td>
+<td>Not used</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Main Nano GND</td>
+<td>Driver Nano 1 GND</td>
+<td>Ground</td>
+<td>Shared ground reference</td>
+</tr>
+</tbody>
+</table>
+<h4 id="main-nano-driver-nano-2-bex">Main Nano ↔ Driver Nano 2 (Bex)</h4>
+<table>
+<thead>
+<tr>
+<th>Pin</th>
+<th>From</th>
+<th>To</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Main Nano RB0 (UART TX, to be confirmed)</td>
+<td>Driver Nano 2 UART RX (<em>TBD</em>)</td>
+<td>Digital, UART</td>
+<td>Linear actuator A commands</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Driver Nano 2 UART TX (<em>TBD</em>)</td>
+<td>Main Nano RB1 (UART RX, to be confirmed)</td>
+<td>Digital, UART</td>
+<td>Pressure and actuator feedback</td>
+</tr>
+<tr>
+<td>3–5</td>
+<td>–</td>
+<td>–</td>
+<td>Digital</td>
+<td>Not used</td>
+</tr>
+<tr>
+<td>6–7</td>
+<td>–</td>
+<td>–</td>
+<td>Analog</td>
+<td>Not used</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Main Nano GND</td>
+<td>Driver Nano 2 GND</td>
+<td>Ground</td>
+<td>Shared ground reference</td>
+</tr>
+</tbody>
+</table>
+<p>---|---|
+| 1 | UART: command from the main Nano to the driver Nano |
+| 2 | UART: feedback from the driver Nano to the main Nano |
+| 3–5 | Digital, not used |
+| 6–7 | Analog, not used |
+| 8 | Ground reference (no power is carried on the ribbon) |</p>
 <p>Each board has its own power supply, so the ribbon carries only the UART link and the shared ground reference that UART needs.</p>
 <hr>
 <h2 id="sensors-and-actuators">Sensors and Actuators</h2>
@@ -2066,7 +2341,7 @@
       <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.path", "navigation.indexes", "navigation.prune", "navigation.footer", "toc.follow", "content.action.edit", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../javascripts/mathjax.js"></script>
       
