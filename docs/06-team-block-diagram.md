@@ -186,12 +186,54 @@ These command names are proposed examples. The final message format will be dete
 
 ### Ribbon Cable Connections
 
-Each driver Nano connects to the main Nano with an 8-pin ribbon cable using the class-standard pinout.
-
-The connector pinout is:
+Each driver Nano connects to the main Nano with an 8-pin ribbon cable using the class-standard pinout. Each board has its own power supply, so the ribbon carries only the UART link and the shared ground reference that UART needs.
 
 | Pin | Use |
 |---|---|
+| 1 | UART: command from the main Nano to the driver Nano |
+| 2 | UART: feedback from the driver Nano to the main Nano |
+| 3&ndash;5 | Digital, not used |
+| 6&ndash;7 | Analog, not used |
+| 8 | Ground reference (no power is carried on the ribbon) |
+
+### Team Connection Table
+
+One table per ribbon cable. "From" is the board that drives the signal, "To" is the board that receives it. Main Nano pins are taken from the main Nano block diagram and are not yet confirmed by its schematic. Cells marked *TBD* have not been assigned on that board's datasheet yet.
+
+#### Main Nano &harr; Driver Nano 3 (Kaushik, ribbon header J2 on the driver board)
+
+| Pin | From | To | Type | Description |
+|---|---|---|---|---|
+| 1 | Main Nano RC0 (UART TX, to be confirmed) | Driver Nano 3 RC7 (UART1 RX), J2-1, test point TP6 | Digital, UART | Commands from the main Nano (`M<deg>`, `S`, `E`, `Q`, `C`), 115200 8N1, 3.3 V logic |
+| 2 | Driver Nano 3 RC6 (UART1 TX), J2-2, test point TP7 | Main Nano RC1 (UART RX, to be confirmed) | Digital, UART | Replies (`OK` / `ERR`) and the periodic status line (`D,...`: angle, target, state, motor current, IMU jerk/impulse) |
+| 3 | &ndash; | Driver Nano 3 J3-1 (spare header, no Nano pin) | Digital | Not used |
+| 4 | &ndash; | Driver Nano 3 J3-2 (spare header, no Nano pin) | Digital | Not used |
+| 5 | &ndash; | Driver Nano 3 J3-3 (spare header, no Nano pin) | Digital | Not used |
+| 6 | &ndash; | Driver Nano 3 J3-4 (spare header, no Nano pin) | Analog | Not used |
+| 7 | &ndash; | Driver Nano 3 J3-5 (spare header, no Nano pin) | Analog | Not used |
+| 8 | Main Nano GND | Driver Nano 3 GND | Ground | Shared ground reference for the UART; no power on the ribbon |
+
+#### Main Nano &harr; Driver Nano 1 (Akshan)
+
+| Pin | From | To | Type | Description |
+|---|---|---|---|---|
+| 1 | Main Nano RA0 (UART TX, to be confirmed) | Driver Nano 1 RF0 (UART RX) | Digital, UART | Servo position commands |
+| 2 | Driver Nano 1 RF1 (UART TX) | Main Nano RA1 (UART RX, to be confirmed) | Digital, UART | Servo status |
+| 3&ndash;5 | &ndash; | &ndash; | Digital | Not used |
+| 6&ndash;7 | &ndash; | &ndash; | Analog | Not used |
+| 8 | Main Nano GND | Driver Nano 1 GND | Ground | Shared ground reference |
+
+#### Main Nano &harr; Driver Nano 2 (Bex)
+
+| Pin | From | To | Type | Description |
+|---|---|---|---|---|
+| 1 | Main Nano RB0 (UART TX, to be confirmed) | Driver Nano 2 UART RX (*TBD*) | Digital, UART | Linear actuator A commands |
+| 2 | Driver Nano 2 UART TX (*TBD*) | Main Nano RB1 (UART RX, to be confirmed) | Digital, UART | Pressure and actuator feedback |
+| 3&ndash;5 | &ndash; | &ndash; | Digital | Not used |
+| 6&ndash;7 | &ndash; | &ndash; | Analog | Not used |
+| 8 | Main Nano GND | Driver Nano 2 GND | Ground | Shared ground reference |
+
+---|---|
 | 1 | UART: command from the main Nano to the driver Nano |
 | 2 | UART: feedback from the driver Nano to the main Nano |
 | 3&ndash;5 | Digital, not used |
