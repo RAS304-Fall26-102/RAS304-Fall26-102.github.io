@@ -825,6 +825,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#driver-nano-3-link-system-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Driver Nano 3 Link (System Verification)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#sensor-feedback" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1208,6 +1219,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#driver-nano-3-link-system-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Driver Nano 3 Link (System Verification)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#sensor-feedback" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1513,7 +1535,7 @@
 <h2 id="communication-between-nanos">Communication Between Nanos</h2>
 <p>The team currently plans to use UART communication between the Nanos.</p>
 <p>UART allows controllers to exchange commands and feedback through serial communication.</p>
-<p>The exact communication channels, pin assignments, and message format have not been finalized.</p>
+<p>The Driver Nano 3 link format is defined below for system verification. The channels, pin assignments and message formats of the other links have not been finalized.</p>
 <h3 id="proposed-communication-messages">Proposed Communication Messages</h3>
 <table>
 <thead>
@@ -1589,6 +1611,40 @@
 </tbody>
 </table>
 <p>The final UART baud rate, wiring arrangement, and message structure will be determined during testing.</p>
+<h3 id="driver-nano-3-link-system-verification">Driver Nano 3 Link (System Verification)</h3>
+<p>For system verification, the main Nano's potentiometer drives Driver Nano 3's motor, and Driver Nano 3's IMU data goes back to the main Nano. This is the link where one teammate's sensor data changes another board's state.</p>
+<pre class="mermaid"><code>flowchart LR
+    P["Main Nano&lt;br/&gt;potentiometer (ADC)"] --&gt; M["Main Nano&lt;br/&gt;scale to 0-255"]
+    M -- "ribbon pin 1&lt;br/&gt;1 raw byte, 9600 8N1" --&gt; R["Driver Nano 3&lt;br/&gt;map byte to target angle"]
+    R --&gt; C["Closed-loop control&lt;br/&gt;pot P-3 feedback"]
+    C --&gt; N["N20 motor&lt;br/&gt;moves to target"]
+    I["Driver Nano 3&lt;br/&gt;IMU"] -- "ribbon pin 2&lt;br/&gt;I,ax,ay,az,jerk,ok at 20 Hz" --&gt; H["Main Nano&lt;br/&gt;reads IMU line"]</code></pre>
+<p><em>Figure: Data flow on the Main Nano ↔ Driver Nano 3 ribbon cable during system verification.</em></p>
+<table>
+<thead>
+<tr>
+<th>Direction</th>
+<th>Ribbon pin</th>
+<th>Format</th>
+<th>Rate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Main Nano → Driver Nano 3</td>
+<td>1</td>
+<td>One raw byte, 0–255, no framing (for example the main Nano's pot ADC &gt;&gt; 4). Driver Nano 3 maps it linearly onto its joint's usable range and holds it until the next byte.</td>
+<td>On change or periodically</td>
+</tr>
+<tr>
+<td>Driver Nano 3 → Main Nano</td>
+<td>2</td>
+<td>ASCII line <code>I,&lt;ax_mg&gt;,&lt;ay_mg&gt;,&lt;az_mg&gt;,&lt;peak_jerk_mgps&gt;,&lt;imu_ok&gt;\n</code> (acceleration in milli-g, peak jerk since the previous line in mg/s, <code>imu_ok</code> = 0 or 1)</td>
+<td>20 Hz</td>
+</tr>
+</tbody>
+</table>
+<p>Both directions use UART at 9600 baud, 8N1, 3.3 V logic. The main Nano's baud rate and its use of the IMU line are still to be confirmed with Preston. Driver Nano 3's red LED flashes on every received byte and its yellow LED shows a motor fault, so the link can be checked during the demo without a PC. Because the main Nano may send a byte only when its input changes, Driver Nano 3's communication-loss stop is turned off for this build; the motor still stops on a stall or a position-sensor fault. Firmware details are on <a href="https://kaushikgunasekaren.github.io/kgunase7_RAS304_F26/07-Microcontroller-Code/Microcontroller-Code/">Kaushik's microcontroller code page</a>.</p>
 <h3 id="sensor-feedback">Sensor Feedback</h3>
 <p>The driver Nanos will return information to the main controller.</p>
 <p>Planned feedback includes:</p>

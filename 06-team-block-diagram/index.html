@@ -815,6 +815,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#driver-nano-3-link-system-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Driver Nano 3 Link (System Verification)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#ribbon-cable-connections" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1325,6 +1336,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#driver-nano-3-link-system-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Driver Nano 3 Link (System Verification)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#ribbon-cable-connections" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1720,7 +1742,7 @@
 <h2 id="communication-and-message-structure">Communication and Message Structure</h2>
 <p>The team currently plans to use UART communication between the Nanos.</p>
 <p>UART allows the microcontrollers to send movement commands and return sensor information using serial communication.</p>
-<p>Each link uses UART on ribbon pins 1 and 2 with a ground reference on pin 8. The baud rate has not been finalized.</p>
+<p>Each link uses UART on ribbon pins 1 and 2 with a ground reference on pin 8. The Driver Nano 3 link runs at 9600 baud (see <a href="#driver-nano-3-link-system-verification">Driver Nano 3 Link</a>); the baud rates of the other links have not been finalized.</p>
 <h3 id="communication-overview">Communication Overview</h3>
 <table>
 <thead>
@@ -1827,6 +1849,40 @@
 </tbody>
 </table>
 <p>These command names are proposed examples. The final message format will be determined during programming and testing.</p>
+<h3 id="driver-nano-3-link-system-verification">Driver Nano 3 Link (System Verification)</h3>
+<p>For system verification, the main Nano's potentiometer drives Driver Nano 3's motor, and Driver Nano 3's IMU data goes back to the main Nano. This is the link where one teammate's sensor data changes another board's state.</p>
+<pre class="mermaid"><code>flowchart LR
+    P["Main Nano&lt;br/&gt;potentiometer (ADC)"] --&gt; M["Main Nano&lt;br/&gt;scale to 0-255"]
+    M -- "ribbon pin 1&lt;br/&gt;1 raw byte, 9600 8N1" --&gt; R["Driver Nano 3&lt;br/&gt;map byte to target angle"]
+    R --&gt; C["Closed-loop control&lt;br/&gt;pot P-3 feedback"]
+    C --&gt; N["N20 motor&lt;br/&gt;moves to target"]
+    I["Driver Nano 3&lt;br/&gt;IMU"] -- "ribbon pin 2&lt;br/&gt;I,ax,ay,az,jerk,ok at 20 Hz" --&gt; H["Main Nano&lt;br/&gt;reads IMU line"]</code></pre>
+<p><em>Figure: Data flow on the Main Nano ↔ Driver Nano 3 ribbon cable during system verification.</em></p>
+<table>
+<thead>
+<tr>
+<th>Direction</th>
+<th>Ribbon pin</th>
+<th>Format</th>
+<th>Rate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Main Nano → Driver Nano 3</td>
+<td>1</td>
+<td>One raw byte, 0–255, no framing (for example the main Nano's pot ADC &gt;&gt; 4). Driver Nano 3 maps it linearly onto its joint's usable range and holds it until the next byte.</td>
+<td>On change or periodically</td>
+</tr>
+<tr>
+<td>Driver Nano 3 → Main Nano</td>
+<td>2</td>
+<td>ASCII line <code>I,&lt;ax_mg&gt;,&lt;ay_mg&gt;,&lt;az_mg&gt;,&lt;peak_jerk_mgps&gt;,&lt;imu_ok&gt;\n</code> (acceleration in milli-g, peak jerk since the previous line in mg/s, <code>imu_ok</code> = 0 or 1)</td>
+<td>20 Hz</td>
+</tr>
+</tbody>
+</table>
+<p>Both directions use UART at 9600 baud, 8N1, 3.3 V logic. The main Nano's baud rate and its use of the IMU line are still to be confirmed with Preston. Driver Nano 3's red LED flashes on every received byte and its yellow LED shows a motor fault, so the link can be checked during the demo without a PC. Because the main Nano may send a byte only when its input changes, Driver Nano 3's communication-loss stop is turned off for this build; the motor still stops on a stall or a position-sensor fault. Firmware details are on <a href="https://kaushikgunasekaren.github.io/kgunase7_RAS304_F26/07-Microcontroller-Code/Microcontroller-Code/">Kaushik's microcontroller code page</a>.</p>
 <h3 id="ribbon-cable-connections">Ribbon Cable Connections</h3>
 <p>Each driver Nano connects to the main Nano with an 8-pin ribbon cable using the class-standard pinout. Each board has its own power supply, so the ribbon carries only the UART link and the shared ground reference that UART needs.</p>
 <table>
@@ -1878,14 +1934,14 @@
 <td>Main Nano RC0 (UART TX, to be confirmed)</td>
 <td>Driver Nano 3 RC7 (UART1 RX), J2-1, test point TP6</td>
 <td>Digital, UART</td>
-<td>Commands from the main Nano (<code>M&lt;deg&gt;</code>, <code>S</code>, <code>E</code>, <code>Q</code>, <code>C</code>), 115200 8N1, 3.3 V logic</td>
+<td>Target for linear actuator B: one raw byte 0–255 from the main Nano's potentiometer, 9600 8N1, 3.3 V logic</td>
 </tr>
 <tr>
 <td>2</td>
 <td>Driver Nano 3 RC6 (UART1 TX), J2-2, test point TP7</td>
 <td>Main Nano RC1 (UART RX, to be confirmed)</td>
 <td>Digital, UART</td>
-<td>Replies (<code>OK</code> / <code>ERR</code>) and the periodic status line (<code>D,...</code>: angle, target, state, motor current, IMU jerk/impulse)</td>
+<td>IMU line <code>I,ax,ay,az,jerk,ok</code> at 20 Hz, 9600 8N1</td>
 </tr>
 <tr>
 <td>3</td>
