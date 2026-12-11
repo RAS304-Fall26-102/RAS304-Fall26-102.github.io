@@ -80,7 +80,7 @@ Bex's Nano is responsible for:
 
 Kaushik's Nano is responsible for:
 
-- Receiving the linear actuator B joint target from the main Nano over UART (one byte from the main Nano's potentiometer)
+- Receiving the linear actuator B joint target from the main Nano over UART (one byte: the joint angle in degrees)
 - Driving the joint's N20 6 V gearmotor with closed-loop position control. The board's DRV8833 driver failed during bring-up, so an L298N module, driven from two of the board's debug-LED pins, runs the motor until it is replaced
 - Reading rotary potentiometer P-3 for the joint's position
 - Monitoring motor current for stall detection when the DRV8833 is fitted (0.61 A current limit), and stopping the motor if the position sensor reads out of range
@@ -164,12 +164,12 @@ The final UART baud rate, wiring arrangement, and message structure will be dete
 
 ### Driver Nano 3 Link (System Verification)
 
-For system verification, the main Nano's potentiometer drives Driver Nano 3's motor, and Driver Nano 3's IMU data goes back to the main Nano. This is the link where one teammate's sensor data changes another board's state.
+For system verification, the joint angle the main Nano gets from the IR remote or its inverse kinematics drives Driver Nano 3's motor, and Driver Nano 3's IMU data goes back to the main Nano. This is the link where one teammate's sensor data changes another board's state.
 
 ```mermaid
 flowchart LR
-    P["Main Nano<br/>potentiometer (ADC)"] --> M["Main Nano<br/>scale to 0-255"]
-    M -- "ribbon pin 1<br/>1 raw byte, 9600 8N1" --> R["Driver Nano 3<br/>map byte to target angle"]
+    P["Main Nano<br/>IR remote / kinematics"] --> M["Main Nano<br/>joint angle, degrees"]
+    M -- "ribbon pin 1<br/>1 raw byte, 9600 8N1" --> R["Driver Nano 3<br/>clamp to joint range"]
     R --> C["Closed-loop control<br/>pot P-3 feedback"]
     C --> N["N20 motor<br/>moves to target"]
     I["Driver Nano 3<br/>IMU"] -- "ribbon pin 2<br/>I,ax,ay,az,jerk,ok at 20 Hz" --> H["Main Nano<br/>reads IMU line"]
@@ -179,10 +179,10 @@ flowchart LR
 
 | Direction | Ribbon pin | Format | Rate |
 |---|---|---|---|
-| Main Nano &rarr; Driver Nano 3 | 1 | One raw byte, 0&ndash;255, no framing (for example the main Nano's pot ADC &gt;&gt; 4). Driver Nano 3 maps it linearly onto its joint's usable range and holds it until the next byte. | On change or periodically |
+| Main Nano &rarr; Driver Nano 3 | 1 | One raw byte, no framing: the joint angle in whole degrees, written by the main Nano as `UARTn_Write((uint8_t)angle)`. Driver Nano 3 clamps it to its joint's usable range and holds it until the next byte. | Once per new set of angles |
 | Driver Nano 3 &rarr; Main Nano | 2 | ASCII line `I,<ax_mg>,<ay_mg>,<az_mg>,<peak_jerk_mgps>,<imu_ok>\n` (acceleration in milli-g, peak jerk since the previous line in mg/s, `imu_ok` = 0 or 1) | 20 Hz |
 
-The IMU data comes from Driver Nano 3's MPU-6050 (GY-521) module. Both directions use UART at 9600 baud, 8N1, 3.3 V logic. The main Nano's baud rate and its use of the IMU line are still to be confirmed with Preston. Driver Nano 3's red and yellow LEDs light while the motor drives forward or in reverse, so a change on the main Nano's potentiometer can be seen during the demo without a PC. Because the main Nano may send a byte only when its input changes, Driver Nano 3's communication-loss stop is turned off for this build; the motor still stops on a position-sensor fault (and on a stall when the on-board DRV8833 is fitted). Firmware details are on [Kaushik's microcontroller code page](https://kaushikgunasekaren.github.io/kgunase7_RAS304_F26/07-Microcontroller-Code/Microcontroller-Code/).
+The IMU data comes from Driver Nano 3's MPU-6050 (GY-521) module. Both directions use UART at 9600 baud, 8N1, 3.3 V logic. The baud rate is set in the main Nano's MCC UART configuration (default 9600), not in its C code, so it still has to be checked there, along with which of its three UARTs drives connector 3 and how it uses the IMU line. Driver Nano 3's red and yellow LEDs light while the motor drives forward or in reverse, so a new angle entered on the main Nano can be seen during the demo without a PC. Because the main Nano may send a byte only when its input changes, Driver Nano 3's communication-loss stop is turned off for this build; the motor still stops on a position-sensor fault (and on a stall when the on-board DRV8833 is fitted). Firmware details are on [Kaushik's microcontroller code page](https://kaushikgunasekaren.github.io/kgunase7_RAS304_F26/07-Microcontroller-Code/Microcontroller-Code/).
 
 ### Sensor Feedback
 
