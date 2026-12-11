@@ -1931,17 +1931,17 @@
 <tbody>
 <tr>
 <td>1</td>
-<td>Main Nano RC0 (UART TX, to be confirmed)</td>
-<td>Driver Nano 3 RC7 (UART1 RX), J2-1, test point TP6</td>
+<td>Main Nano UART TX: its code sends joint 3 on UART3 (<code>UART3_Write</code>); pin RC0 to be confirmed</td>
+<td>Driver Nano 3 RC7 (UART1 RX, weak pull-up on), J2-1, test point TP6</td>
 <td>Digital, UART</td>
-<td>Target for linear actuator B: one raw byte, the joint angle in degrees, 9600 8N1, 3.3 V logic</td>
+<td>Target for linear actuator B: one raw byte, the joint angle in whole degrees (0–255), sent once per new set of angles, 9600 8N1, 3.3 V logic. Driver Nano 3 turns the N20 to that angle</td>
 </tr>
 <tr>
 <td>2</td>
 <td>Driver Nano 3 RC6 (UART1 TX), J2-2, test point TP7</td>
-<td>Main Nano RC1 (UART RX, to be confirmed)</td>
+<td>Main Nano UART3 RX (pin RC1 to be confirmed)</td>
 <td>Digital, UART</td>
-<td>IMU line <code>I,ax,ay,az,jerk,ok</code> at 20 Hz, 9600 8N1</td>
+<td>ASCII IMU line <code>I,&lt;ax_mg&gt;,&lt;ay_mg&gt;,&lt;az_mg&gt;,&lt;peak_jerk_mgps&gt;,&lt;imu_ok&gt;\n</code> from the MPU-6050 (GY-521), 20 Hz, 9600 8N1, 3.3 V logic</td>
 </tr>
 <tr>
 <td>3</td>
@@ -1987,6 +1987,7 @@
 </tr>
 </tbody>
 </table>
+<p>Status (11 Dec 2026): Driver Nano 3's side was tested in the MPLAB X debugger (IMU line data valid, a 90° command reached its target, unplugged RC7 stays idle). The ribbon link to the main Nano has not been tested yet.</p>
 <h4 id="main-nano-driver-nano-1-akshan">Main Nano ↔ Driver Nano 1 (Akshan)</h4>
 <table>
 <thead>
