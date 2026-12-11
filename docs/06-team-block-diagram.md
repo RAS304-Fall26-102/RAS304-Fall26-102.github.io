@@ -226,14 +226,16 @@ One table per ribbon cable. "From" is the board that drives the signal, "To" is 
 
 | Pin | From | To | Type | Description |
 |---|---|---|---|---|
-| 1 | Main Nano RC0 (UART TX, to be confirmed) | Driver Nano 3 RC7 (UART1 RX), J2-1, test point TP6 | Digital, UART | Target for linear actuator B: one raw byte, the joint angle in degrees, 9600 8N1, 3.3 V logic |
-| 2 | Driver Nano 3 RC6 (UART1 TX), J2-2, test point TP7 | Main Nano RC1 (UART RX, to be confirmed) | Digital, UART | IMU line `I,ax,ay,az,jerk,ok` at 20 Hz, 9600 8N1 |
+| 1 | Main Nano UART TX: its code sends joint 3 on UART3 (`UART3_Write`); pin RC0 to be confirmed | Driver Nano 3 RC7 (UART1 RX, weak pull-up on), J2-1, test point TP6 | Digital, UART | Target for linear actuator B: one raw byte, the joint angle in whole degrees (0&ndash;255), sent once per new set of angles, 9600 8N1, 3.3 V logic. Driver Nano 3 turns the N20 to that angle |
+| 2 | Driver Nano 3 RC6 (UART1 TX), J2-2, test point TP7 | Main Nano UART3 RX (pin RC1 to be confirmed) | Digital, UART | ASCII IMU line `I,<ax_mg>,<ay_mg>,<az_mg>,<peak_jerk_mgps>,<imu_ok>\n` from the MPU-6050 (GY-521), 20 Hz, 9600 8N1, 3.3 V logic |
 | 3 | &ndash; | Driver Nano 3 J3-1 (spare header, no Nano pin) | Digital | Not used |
 | 4 | &ndash; | Driver Nano 3 J3-2 (spare header, no Nano pin) | Digital | Not used |
 | 5 | &ndash; | Driver Nano 3 J3-3 (spare header, no Nano pin) | Digital | Not used |
 | 6 | &ndash; | Driver Nano 3 J3-4 (spare header, no Nano pin) | Analog | Not used |
 | 7 | &ndash; | Driver Nano 3 J3-5 (spare header, no Nano pin) | Analog | Not used |
 | 8 | Main Nano GND | Driver Nano 3 GND | Ground | Shared ground reference for the UART; no power on the ribbon |
+
+Status (11 Dec 2026): Driver Nano 3's side was tested in the MPLAB X debugger (IMU line data valid, a 90&deg; command reached its target, unplugged RC7 stays idle). The ribbon link to the main Nano has not been tested yet.
 
 #### Main Nano &harr; Driver Nano 1 (Akshan)
 
