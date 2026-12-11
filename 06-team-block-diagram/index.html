@@ -1623,7 +1623,7 @@
 <p>The system uses four Curiosity Nano microcontrollers. One Nano handles the main calculations and coordinates the other three Nanos, which control individual motors, actuators, and sensors.</p>
 <h3 id="team-102-block-diagram">Team 102 Block Diagram</h3>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../images/team-block-diagram.png" data-desc-position="bottom"><img alt="Original Team 102 Block Diagram" src="../images/team-block-diagram.png"></a></p>
-<p><em>Figure 1: Team 102 block diagram (Driver Nano 3's IMU is now an MPU-6050 GY-521 module) showing the main controller (Preston) and three driver controllers (Akshan, Bex, Kaushik). Each link is an 8-pin ribbon cable carrying UART and a ground reference; every board has its own power supply.</em></p>
+<p><em>Figure 1: Team 102 block diagram showing the main controller (Preston) and three driver controllers (Akshan, Bex, Kaushik). Each link is an 8-pin ribbon cable carrying UART and a ground reference; every board has its own power supply.</em></p>
 <p>Block diagram source: <a href="../images/team-block-diagram-source.zip">draw.io source (ZIP)</a> · <a href="../images/team-block-diagram.drawio">draw.io file</a></p>
 <p>The main Nano acts as the central controller. The other Nanos receive movement commands and return sensor information.</p>
 <p>Each driver Nano connects to its own connector on the main Nano with an 8-pin ribbon cable. The cables carry only the UART link (pin 1: commands to the driver, pin 2: feedback to the main Nano) and a ground reference on pin 8. No power is shared between boards: each board has its own supply.</p>
@@ -1701,7 +1701,7 @@
 <p>This controller is responsible for:</p>
 <ul>
 <li>Receiving the linear actuator B joint target from the main Nano over UART (one byte from the main Nano's potentiometer)</li>
-<li>Driving the joint's N20 6 V gearmotor with closed-loop position control. The board's DRV8833 driver failed during bring-up, so an L298N module on the board's spare header drives the motor until it is replaced</li>
+<li>Driving the joint's N20 6 V gearmotor with closed-loop position control. The board's DRV8833 driver failed during bring-up, so an L298N module, driven from two of the board's debug-LED pins, runs the motor until it is replaced</li>
 <li>Reading rotary potentiometer P-3 for the joint's position</li>
 <li>Monitoring motor current for stall detection when the DRV8833 is fitted (0.61 A current limit), and stopping the motor if the position sensor reads out of range</li>
 <li>Reading the MPU-6050 (GY-521) IMU module over I2C at 200 samples per second and computing jerk</li>
@@ -1882,7 +1882,7 @@
 </tr>
 </tbody>
 </table>
-<p>The IMU data comes from Driver Nano 3's MPU-6050 (GY-521) module. Both directions use UART at 9600 baud, 8N1, 3.3 V logic. The main Nano's baud rate and its use of the IMU line are still to be confirmed with Preston. Driver Nano 3's red LED flashes on every received byte and its yellow LED shows a motor fault, so the link can be checked during the demo without a PC. Because the main Nano may send a byte only when its input changes, Driver Nano 3's communication-loss stop is turned off for this build; the motor still stops on a stall or a position-sensor fault. Firmware details are on <a href="https://kaushikgunasekaren.github.io/kgunase7_RAS304_F26/07-Microcontroller-Code/Microcontroller-Code/">Kaushik's microcontroller code page</a>.</p>
+<p>The IMU data comes from Driver Nano 3's MPU-6050 (GY-521) module. Both directions use UART at 9600 baud, 8N1, 3.3 V logic. The main Nano's baud rate and its use of the IMU line are still to be confirmed with Preston. Driver Nano 3's red and yellow LEDs light while the motor drives forward or in reverse, so a change on the main Nano's potentiometer can be seen during the demo without a PC. Because the main Nano may send a byte only when its input changes, Driver Nano 3's communication-loss stop is turned off for this build; the motor still stops on a position-sensor fault (and on a stall when the on-board DRV8833 is fitted). Firmware details are on <a href="https://kaushikgunasekaren.github.io/kgunase7_RAS304_F26/07-Microcontroller-Code/Microcontroller-Code/">Kaushik's microcontroller code page</a>.</p>
 <h3 id="ribbon-cable-connections">Ribbon Cable Connections</h3>
 <p>Each driver Nano connects to the main Nano with an 8-pin ribbon cable using the class-standard pinout. Each board has its own power supply, so the ribbon carries only the UART link and the shared ground reference that UART needs.</p>
 <table>
