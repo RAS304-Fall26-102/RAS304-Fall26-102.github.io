@@ -147,7 +147,7 @@ The team currently plans to use UART communication between the Nanos.
 
 UART allows the microcontrollers to send movement commands and return sensor information using serial communication.
 
-Each link uses UART on ribbon pins 1 and 2 with a ground reference on pin 8. The baud rate has not been finalized.
+Each link uses UART on ribbon pins 1 and 2 with a ground reference on pin 8. The Driver Nano 3 link runs at 9600 baud (see [Driver Nano 3 Link](#driver-nano-3-link-system-verification)); the baud rates of the other links have not been finalized.
 
 ### Communication Overview
 
@@ -184,6 +184,28 @@ The software will need a consistent message format so each Nano can identify com
 
 These command names are proposed examples. The final message format will be determined during programming and testing.
 
+### Driver Nano 3 Link (System Verification)
+
+For system verification, the main Nano's potentiometer drives Driver Nano 3's motor, and Driver Nano 3's IMU data goes back to the main Nano. This is the link where one teammate's sensor data changes another board's state.
+
+```mermaid
+flowchart LR
+    P["Main Nano<br/>potentiometer (ADC)"] --> M["Main Nano<br/>scale to 0-255"]
+    M -- "ribbon pin 1<br/>1 raw byte, 9600 8N1" --> R["Driver Nano 3<br/>map byte to target angle"]
+    R --> C["Closed-loop control<br/>pot P-3 feedback"]
+    C --> N["N20 motor<br/>moves to target"]
+    I["Driver Nano 3<br/>IMU"] -- "ribbon pin 2<br/>I,ax,ay,az,jerk,ok at 20 Hz" --> H["Main Nano<br/>reads IMU line"]
+```
+
+*Figure: Data flow on the Main Nano &harr; Driver Nano 3 ribbon cable during system verification.*
+
+| Direction | Ribbon pin | Format | Rate |
+|---|---|---|---|
+| Main Nano &rarr; Driver Nano 3 | 1 | One raw byte, 0&ndash;255, no framing (for example the main Nano's pot ADC &gt;&gt; 4). Driver Nano 3 maps it linearly onto its joint's usable range and holds it until the next byte. | On change or periodically |
+| Driver Nano 3 &rarr; Main Nano | 2 | ASCII line `I,<ax_mg>,<ay_mg>,<az_mg>,<peak_jerk_mgps>,<imu_ok>\n` (acceleration in milli-g, peak jerk since the previous line in mg/s, `imu_ok` = 0 or 1) | 20 Hz |
+
+Both directions use UART at 9600 baud, 8N1, 3.3 V logic. The main Nano's baud rate and its use of the IMU line are still to be confirmed with Preston. Driver Nano 3's red LED flashes on every received byte and its yellow LED shows a motor fault, so the link can be checked during the demo without a PC. Because the main Nano may send a byte only when its input changes, Driver Nano 3's communication-loss stop is turned off for this build; the motor still stops on a stall or a position-sensor fault. Firmware details are on [Kaushik's microcontroller code page](https://kaushikgunasekaren.github.io/kgunase7_RAS304_F26/07-Microcontroller-Code/Microcontroller-Code/).
+
 ### Ribbon Cable Connections
 
 Each driver Nano connects to the main Nano with an 8-pin ribbon cable using the class-standard pinout. Each board has its own power supply, so the ribbon carries only the UART link and the shared ground reference that UART needs.
@@ -204,8 +226,8 @@ One table per ribbon cable. "From" is the board that drives the signal, "To" is 
 
 | Pin | From | To | Type | Description |
 |---|---|---|---|---|
-| 1 | Main Nano RC0 (UART TX, to be confirmed) | Driver Nano 3 RC7 (UART1 RX), J2-1, test point TP6 | Digital, UART | Commands from the main Nano (`M<deg>`, `S`, `E`, `Q`, `C`), 115200 8N1, 3.3 V logic |
-| 2 | Driver Nano 3 RC6 (UART1 TX), J2-2, test point TP7 | Main Nano RC1 (UART RX, to be confirmed) | Digital, UART | Replies (`OK` / `ERR`) and the periodic status line (`D,...`: angle, target, state, motor current, IMU jerk/impulse) |
+| 1 | Main Nano RC0 (UART TX, to be confirmed) | Driver Nano 3 RC7 (UART1 RX), J2-1, test point TP6 | Digital, UART | Target for linear actuator B: one raw byte 0&ndash;255 from the main Nano's potentiometer, 9600 8N1, 3.3 V logic |
+| 2 | Driver Nano 3 RC6 (UART1 TX), J2-2, test point TP7 | Main Nano RC1 (UART RX, to be confirmed) | Digital, UART | IMU line `I,ax,ay,az,jerk,ok` at 20 Hz, 9600 8N1 |
 | 3 | &ndash; | Driver Nano 3 J3-1 (spare header, no Nano pin) | Digital | Not used |
 | 4 | &ndash; | Driver Nano 3 J3-2 (spare header, no Nano pin) | Digital | Not used |
 | 5 | &ndash; | Driver Nano 3 J3-3 (spare header, no Nano pin) | Digital | Not used |

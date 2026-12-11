@@ -137,7 +137,7 @@ The team currently plans to use UART communication between the Nanos.
 
 UART allows controllers to exchange commands and feedback through serial communication.
 
-The exact communication channels, pin assignments, and message format have not been finalized.
+The Driver Nano 3 link format is defined below for system verification. The channels, pin assignments and message formats of the other links have not been finalized.
 
 ### Proposed Communication Messages
 
@@ -161,6 +161,28 @@ The exact communication channels, pin assignments, and message format have not b
 | Status | Reports completion or an error |
 
 The final UART baud rate, wiring arrangement, and message structure will be determined during testing.
+
+### Driver Nano 3 Link (System Verification)
+
+For system verification, the main Nano's potentiometer drives Driver Nano 3's motor, and Driver Nano 3's IMU data goes back to the main Nano. This is the link where one teammate's sensor data changes another board's state.
+
+```mermaid
+flowchart LR
+    P["Main Nano<br/>potentiometer (ADC)"] --> M["Main Nano<br/>scale to 0-255"]
+    M -- "ribbon pin 1<br/>1 raw byte, 9600 8N1" --> R["Driver Nano 3<br/>map byte to target angle"]
+    R --> C["Closed-loop control<br/>pot P-3 feedback"]
+    C --> N["N20 motor<br/>moves to target"]
+    I["Driver Nano 3<br/>IMU"] -- "ribbon pin 2<br/>I,ax,ay,az,jerk,ok at 20 Hz" --> H["Main Nano<br/>reads IMU line"]
+```
+
+*Figure: Data flow on the Main Nano &harr; Driver Nano 3 ribbon cable during system verification.*
+
+| Direction | Ribbon pin | Format | Rate |
+|---|---|---|---|
+| Main Nano &rarr; Driver Nano 3 | 1 | One raw byte, 0&ndash;255, no framing (for example the main Nano's pot ADC &gt;&gt; 4). Driver Nano 3 maps it linearly onto its joint's usable range and holds it until the next byte. | On change or periodically |
+| Driver Nano 3 &rarr; Main Nano | 2 | ASCII line `I,<ax_mg>,<ay_mg>,<az_mg>,<peak_jerk_mgps>,<imu_ok>\n` (acceleration in milli-g, peak jerk since the previous line in mg/s, `imu_ok` = 0 or 1) | 20 Hz |
+
+Both directions use UART at 9600 baud, 8N1, 3.3 V logic. The main Nano's baud rate and its use of the IMU line are still to be confirmed with Preston. Driver Nano 3's red LED flashes on every received byte and its yellow LED shows a motor fault, so the link can be checked during the demo without a PC. Because the main Nano may send a byte only when its input changes, Driver Nano 3's communication-loss stop is turned off for this build; the motor still stops on a stall or a position-sensor fault. Firmware details are on [Kaushik's microcontroller code page](https://kaushikgunasekaren.github.io/kgunase7_RAS304_F26/07-Microcontroller-Code/Microcontroller-Code/).
 
 ### Sensor Feedback
 
