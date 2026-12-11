@@ -334,7 +334,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="DRpkhKNZnGkly7fIb-UP-101" parent="1" style="rounded=1;whiteSpace=wrap;html=1;glass=0;shadow=1;fillStyle=solid;gradientColor=none;fillColor=#1A1A1A;opacity=10;" value="IMU (ADXL343)&lt;div style=&quot;font-size:10px&quot;&gt;Jerk and Impulse&lt;/div&gt;" vertex="1">
+        <mxCell id="DRpkhKNZnGkly7fIb-UP-101" parent="1" style="rounded=1;whiteSpace=wrap;html=1;glass=0;shadow=1;fillStyle=solid;gradientColor=none;fillColor=#1A1A1A;opacity=10;" value="IMU (MPU-6050, GY-521)&lt;div style=&quot;font-size:10px&quot;&gt;Jerk and Impulse&lt;/div&gt;" vertex="1">
           <mxGeometry height="60" width="120" x="725" y="550" as="geometry" />
         </mxCell>
         <mxCell id="DRpkhKNZnGkly7fIb-UP-104" parent="1" style="rounded=1;whiteSpace=wrap;html=1;glass=0;shadow=1;fillStyle=solid;gradientColor=none;fillColor=#1A1A1A;opacity=10;" value="&lt;div&gt;Pressure&lt;/div&gt;&lt;div&gt;Sensor&lt;/div&gt;" vertex="1">
