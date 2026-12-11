@@ -24,7 +24,7 @@ The system uses four Curiosity Nano microcontrollers. One Nano handles the main 
 
 ![Original Team 102 Block Diagram](images/team-block-diagram.png)
 
-*Figure 1: Team 102 block diagram showing the main controller (Preston) and three driver controllers (Akshan, Bex, Kaushik). Each link is an 8-pin ribbon cable carrying UART and a ground reference; every board has its own power supply.*
+*Figure 1: Team 102 block diagram (Driver Nano 3's IMU is now an MPU-6050 GY-521 module) showing the main controller (Preston) and three driver controllers (Akshan, Bex, Kaushik). Each link is an 8-pin ribbon cable carrying UART and a ground reference; every board has its own power supply.*
 
 Block diagram source: [draw.io source (ZIP)](images/team-block-diagram-source.zip) · [draw.io file](images/team-block-diagram.drawio)
 
@@ -55,7 +55,7 @@ Each team member is responsible for a different portion of the robotic leg.
 | Preston | Main Nano | Kinematics, IR remote, RGB LED, communication |
 | Akshan | Driver Nano 1 | Servo motor and proposed display |
 | Bex | Driver Nano 2 | Linear actuator A, pressure sensor, status LED |
-| Kaushik | Driver Nano 3 | Linear actuator B with slide-pot position feedback and stall detection, ADXL343 IMU (jerk and impulse), UART feedback |
+| Kaushik | Driver Nano 3 | Linear actuator B joint (N20 gearmotor with rotary-pot position feedback), MPU-6050 (GY-521) IMU (acceleration and jerk), UART feedback |
 
 ### Main Nano — Preston
 
@@ -95,12 +95,12 @@ This controller is responsible for:
 
 This controller is responsible for:
 
-- Receiving linear actuator B position commands from the main Nano over UART
-- Controlling linear actuator B (DFRobot FIT0577 N20 lead-screw motor) through a DRV8833 motor driver
-- Reading a slide potentiometer for the actuator's position (closed-loop control)
-- Monitoring motor current for stall detection (0.61 A current limit)
-- Reading the ADXL343 IMU (accelerometer) and computing jerk and impulse
-- Sending IMU data and actuator status to the main Nano over UART
+- Receiving the linear actuator B joint target from the main Nano over UART (one byte from the main Nano's potentiometer)
+- Driving the joint's N20 6 V gearmotor with closed-loop position control. The board's DRV8833 driver failed during bring-up, so an L298N module on the board's spare header drives the motor until it is replaced
+- Reading rotary potentiometer P-3 for the joint's position
+- Monitoring motor current for stall detection when the DRV8833 is fitted (0.61 A current limit), and stopping the motor if the position sensor reads out of range
+- Reading the MPU-6050 (GY-521) IMU module over I2C at 200 samples per second and computing jerk
+- Sending IMU data (acceleration and jerk) to the main Nano over UART at 20 Hz
 
 Driver Nano 3 is powered by its own 9 V supply. Its only connection to the main Nano is the UART link (pins 1 and 2 of the ribbon cable) and a ground reference (pin 8). Full details are on [Kaushik's datasheet](https://kaushikgunasekaren.github.io/kgunase7_RAS304_F26/).
 
@@ -204,7 +204,7 @@ flowchart LR
 | Main Nano &rarr; Driver Nano 3 | 1 | One raw byte, 0&ndash;255, no framing (for example the main Nano's pot ADC &gt;&gt; 4). Driver Nano 3 maps it linearly onto its joint's usable range and holds it until the next byte. | On change or periodically |
 | Driver Nano 3 &rarr; Main Nano | 2 | ASCII line `I,<ax_mg>,<ay_mg>,<az_mg>,<peak_jerk_mgps>,<imu_ok>\n` (acceleration in milli-g, peak jerk since the previous line in mg/s, `imu_ok` = 0 or 1) | 20 Hz |
 
-Both directions use UART at 9600 baud, 8N1, 3.3 V logic. The main Nano's baud rate and its use of the IMU line are still to be confirmed with Preston. Driver Nano 3's red LED flashes on every received byte and its yellow LED shows a motor fault, so the link can be checked during the demo without a PC. Because the main Nano may send a byte only when its input changes, Driver Nano 3's communication-loss stop is turned off for this build; the motor still stops on a stall or a position-sensor fault. Firmware details are on [Kaushik's microcontroller code page](https://kaushikgunasekaren.github.io/kgunase7_RAS304_F26/07-Microcontroller-Code/Microcontroller-Code/).
+The IMU data comes from Driver Nano 3's MPU-6050 (GY-521) module. Both directions use UART at 9600 baud, 8N1, 3.3 V logic. The main Nano's baud rate and its use of the IMU line are still to be confirmed with Preston. Driver Nano 3's red LED flashes on every received byte and its yellow LED shows a motor fault, so the link can be checked during the demo without a PC. Because the main Nano may send a byte only when its input changes, Driver Nano 3's communication-loss stop is turned off for this build; the motor still stops on a stall or a position-sensor fault. Firmware details are on [Kaushik's microcontroller code page](https://kaushikgunasekaren.github.io/kgunase7_RAS304_F26/07-Microcontroller-Code/Microcontroller-Code/).
 
 ### Ribbon Cable Connections
 
@@ -360,7 +360,7 @@ The diagrams and tables will be updated as the team completes the hardware and s
 
 ## External Design Review — Architecture Rationale
 
-The team selected four PIC18F57Q43 Curiosity Nano boards to separate movement planning from individual hardware control. Preston's main controller handles kinematics and system coordination. Akshan's controller handles the servo and proposed display. Bex's Driver Nano 2 handles linear actuator A, pressure feedback, limit switches, and its status indicator. Kaushik's controller handles linear actuator B, IMU data, limit switches, and sensor feedback. This allocation matches the team responsibilities documented above and makes it possible to develop and troubleshoot each subsystem separately.
+The team selected four PIC18F57Q43 Curiosity Nano boards to separate movement planning from individual hardware control. Preston's main controller handles kinematics and system coordination. Akshan's controller handles the servo and proposed display. Bex's Driver Nano 2 handles linear actuator A, pressure feedback, limit switches, and its status indicator. Kaushik's controller handles the linear actuator B joint, IMU data, and sensor feedback. This allocation matches the team responsibilities documented above and makes it possible to develop and troubleshoot each subsystem separately.
 
 UART is the planned method for sharing movement commands and status. The block diagram and message structure must be read together: the diagram identifies the devices and connections, while the message section describes what information is intended to cross those connections. Actual UART wiring, pin configuration, and communication timing must be verified before integration.
 

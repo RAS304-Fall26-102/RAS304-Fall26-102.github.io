@@ -48,7 +48,7 @@ The robotic leg uses four PIC18F57Q43 Curiosity Nano development boards.
 | Main Nano | Kinematics, movement commands, IR remote, RGB status |
 | Driver Nano 1 | Servo motor and diagnostic display |
 | Driver Nano 2 | Linear actuator A, pressure sensor, limit switches |
-| Driver Nano 3 | Linear actuator B, IMU, limit switches |
+| Driver Nano 3 | Linear actuator B joint (N20 gearmotor, rotary-pot feedback), MPU-6050 IMU |
 
 The main controller calculates the required joint movement and sends commands to the driver controllers. Each driver processes its assigned commands and returns status information.
 
