@@ -7,8 +7,6 @@
 
 **Arizona State University | Fall 2026**
 
-**External Design Review — October 29, 2026**
-
 **Instructor:** Professor Vivek Thangavelu
 
 ---
