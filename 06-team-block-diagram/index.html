@@ -1702,7 +1702,7 @@
 <ul>
 <li>Receiving the linear actuator B joint target from the main Nano over UART (one byte: the joint angle in degrees)</li>
 <li>Driving the joint's N20 6 V gearmotor with closed-loop position control. The board's DRV8833 driver failed during bring-up, so an L298N module, driven from two of the board's debug-LED pins, runs the motor until it is replaced</li>
-<li>Reading rotary potentiometer P-3 for the joint's position (not fitted yet; the motor runs open loop until it is)</li>
+<li>Reading rotary potentiometer P-3 for the joint's position (not yet coupled to the motor, so the motor runs open loop and the pot's angle is only reported)</li>
 <li>Monitoring motor current for stall detection when the DRV8833 is fitted (0.61 A current limit), and stopping the motor if the position sensor reads out of range</li>
 <li>Reading the MPU-6050 (GY-521) IMU module over I2C at 200 samples per second and computing jerk</li>
 <li>Sending IMU data (acceleration and jerk) to the main Nano over UART at 20 Hz</li>
@@ -1856,7 +1856,7 @@
     M -- "ribbon pin 1&lt;br/&gt;1 raw byte, 9600 8N1" --&gt; R["Driver Nano 3&lt;br/&gt;target angle, degrees"]
     R --&gt; C["Open-loop estimate&lt;br/&gt;drive time x speed"]
     C --&gt; N["N20 motor&lt;br/&gt;turns to target"]
-    I["Driver Nano 3&lt;br/&gt;IMU"] -- "ribbon pin 2&lt;br/&gt;I,ax,ay,az,jerk,ok at 20 Hz" --&gt; H["Main Nano&lt;br/&gt;reads IMU line"]</code></pre>
+    I["Driver Nano 3&lt;br/&gt;IMU"] -- "ribbon pin 2&lt;br/&gt;I,ax,ay,az,jerk,ok,pot at 20 Hz" --&gt; H["Main Nano&lt;br/&gt;(line not read yet)"]</code></pre>
 <p><em>Figure: Data flow on the Main Nano ↔ Driver Nano 3 ribbon cable during system verification.</em></p>
 <table>
 <thead>
@@ -1877,12 +1877,12 @@
 <tr>
 <td>Driver Nano 3 → Main Nano</td>
 <td>2</td>
-<td>ASCII line <code>I,&lt;ax_mg&gt;,&lt;ay_mg&gt;,&lt;az_mg&gt;,&lt;peak_jerk_mgps&gt;,&lt;imu_ok&gt;\n</code> (acceleration in milli-g, peak jerk since the previous line in mg/s, <code>imu_ok</code> = 0 or 1)</td>
+<td>ASCII line <code>I,&lt;ax_mg&gt;,&lt;ay_mg&gt;,&lt;az_mg&gt;,&lt;peak_jerk_mgps&gt;,&lt;imu_ok&gt;,&lt;pot_deg&gt;\n</code> (acceleration in milli-g, peak jerk since the previous line in mg/s, <code>imu_ok</code> = 0 or 1, pot P-3 angle in degrees). The main Nano's code does not read it yet</td>
 <td>20 Hz</td>
 </tr>
 </tbody>
 </table>
-<p>The IMU data comes from Driver Nano 3's MPU-6050 (GY-521) module. Both directions use UART at 9600 baud, 8N1, 3.3 V logic. The main Nano's C code does not set a baud rate, so the link uses the MCC UART default, 9600. Which of its three UARTs drives connector 3, and how it uses the IMU line, are still to be confirmed. Driver Nano 3's red and yellow LEDs light while the motor drives forward or in reverse, so a new angle entered on the main Nano can be seen during the demo without a PC. Because the main Nano may send a byte only when its input changes, Driver Nano 3's communication-loss stop is turned off for this build; the motor stops when it reaches the target. Pot P-3 is not fitted yet, so Driver Nano 3 estimates the shaft angle from drive time and a calibrated motor speed (0° = the position at power-up, SW1 re-homes); with the pot fitted it switches back to closed-loop control and its position-sensor fault stop. Firmware details are on <a href="https://kaushikgunasekaren.github.io/kgunase7_RAS304_F26/07-Microcontroller-Code/Microcontroller-Code/">Kaushik's microcontroller code page</a>.</p>
+<p>The IMU data comes from Driver Nano 3's MPU-6050 (GY-521) module. Both directions use UART at 9600 baud, 8N1, 3.3 V logic. The main Nano's C code does not set a baud rate, so the link uses the MCC UART default, 9600. Its code sends joint 3 on UART3 and does not read the IMU line, so Driver Nano 3 transmits onto an unused input; the line is kept for later use and for bench testing. Driver Nano 3's red and yellow LEDs light while the motor drives forward or in reverse, so a new angle entered on the main Nano can be seen during the demo without a PC. Because the main Nano may send a byte only when its input changes, Driver Nano 3's communication-loss stop is turned off for this build; the motor stops when it reaches the target. Pot P-3 is fitted but not coupled to the motor shaft, so Driver Nano 3 estimates the shaft angle from drive time and a measured motor speed of 433°/s (0° = the position at power-up, SW1 re-homes) and only reports the pot's angle; once the pot is coupled, a build flag switches to closed-loop control and its position-sensor fault stop. The link was verified on 11 Dec 2026: angles entered on the main Nano (10, 10, 20, 10 and 198) arrived as clean bytes over a direct ribbon, and the motor turned to them. Firmware details are on <a href="https://kaushikgunasekaren.github.io/kgunase7_RAS304_F26/07-Microcontroller-Code/Microcontroller-Code/">Kaushik's microcontroller code page</a>.</p>
 <h3 id="ribbon-cable-connections">Ribbon Cable Connections</h3>
 <p>Each driver Nano connects to the main Nano with an 8-pin ribbon cable using the class-standard pinout. Each board has its own power supply, so the ribbon carries only the UART link and the shared ground reference that UART needs.</p>
 <table>
@@ -1941,7 +1941,7 @@
 <td>Driver Nano 3 RC6 (UART1 TX), J2-2, test point TP7</td>
 <td>Main Nano UART3 RX (pin RC1 to be confirmed)</td>
 <td>Digital, UART</td>
-<td>ASCII IMU line <code>I,&lt;ax_mg&gt;,&lt;ay_mg&gt;,&lt;az_mg&gt;,&lt;peak_jerk_mgps&gt;,&lt;imu_ok&gt;\n</code> from the MPU-6050 (GY-521), 20 Hz, 9600 8N1, 3.3 V logic</td>
+<td>ASCII line <code>I,&lt;ax_mg&gt;,&lt;ay_mg&gt;,&lt;az_mg&gt;,&lt;peak_jerk_mgps&gt;,&lt;imu_ok&gt;,&lt;pot_deg&gt;\n</code> (MPU-6050 IMU and pot P-3), 20 Hz, 9600 8N1, 3.3 V logic; not read by the main Nano's code yet</td>
 </tr>
 <tr>
 <td>3</td>
@@ -1987,7 +1987,7 @@
 </tr>
 </tbody>
 </table>
-<p>Status (11 Dec 2026): Driver Nano 3's side was tested in the MPLAB X debugger (IMU line data valid, a 90° command reached its target, unplugged RC7 stays idle). The ribbon link to the main Nano has not been tested yet.</p>
+<p>Status (11 Dec 2026): Driver Nano 3's side was tested in the MPLAB X debugger (IMU line data valid, a 90° command reached its target, unplugged RC7 stays idle). The ribbon link was then verified with a direct ribbon from the main Nano: angles 10, 10, 20, 10 and 198 entered on its IR remote arrived as clean bytes on pin 1 and the motor turned to them. A loopback through J2 and the ribbon also passed. Routed through a teammate's board, the bytes did not arrive, so the direct ribbon is used for the demo.</p>
 <h4 id="main-nano-driver-nano-1-akshan">Main Nano ↔ Driver Nano 1 (Akshan)</h4>
 <table>
 <thead>
