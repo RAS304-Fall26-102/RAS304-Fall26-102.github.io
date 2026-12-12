@@ -15,7 +15,7 @@
         <link rel="prev" href="../06-team-block-diagram/">
       
       
-        <link rel="next" href="../brainstorming-process/">
+        <link rel="next" href="../resources/">
       
       
         
@@ -29,7 +29,7 @@
 
     
       
-        <title>Software Proposal - RAS304 | Team 102</title>
+        <title>Software Design - RAS304 | Team 102</title>
       
     
     
@@ -94,7 +94,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#software-proposal" class="md-skip">
+        <a href="#software-design" class="md-skip">
           Skip to content
         </a>
       
@@ -129,7 +129,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Software Proposal
+              Software Design
             
           </span>
         </div>
@@ -342,7 +342,45 @@
   
     
   
-  Software Proposal
+  Software Design
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../resources/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Resources
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../reflection/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Reflection
 
       </a>
     </li>
@@ -603,7 +641,7 @@
   <span class="md-ellipsis">
     
   
-    Software Proposal
+    Software Design
   
 
     
@@ -621,7 +659,7 @@
   <span class="md-ellipsis">
     
   
-    Software Proposal
+    Software Design
   
 
     
@@ -941,6 +979,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#version-20-hardware-improvements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Version 2.0: Hardware Improvements
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#external-design-review-software-design-rationale" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -983,6 +1032,60 @@
   
 </nav>
       
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Resources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reflection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reflection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1335,6 +1438,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#version-20-hardware-improvements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Version 2.0: Hardware Improvements
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#external-design-review-software-design-rationale" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1406,9 +1520,9 @@
   
 
 
-<h1 id="software-proposal">Software Proposal</h1>
+<h1 id="software-design">Software Design</h1>
 <h2 id="overview">Overview</h2>
-<p>The purpose of this software proposal is to explain how our team plans to control one leg of a six-legged robotic spider.</p>
+<p>The purpose of this software design (first written as the software proposal) is to explain how our team plans to control one leg of a six-legged robotic spider.</p>
 <p>The design uses four PIC18F57Q43 Curiosity Nano microcontrollers. One Nano handles the main calculations and commands, while the other three control motors, actuators, and sensors.</p>
 <p>The software is still in development. Component choices, pin assignments, and communication settings will be updated as the team completes the design.</p>
 <h2 id="table-of-contents">Table of Contents</h2>
@@ -1775,6 +1889,31 @@
 <li>Final software testing</li>
 </ul>
 <p>The software proposal will continue to be updated as the team finalizes the hardware and begins programming.</p>
+<h2 id="version-20-hardware-improvements">Version 2.0: Hardware Improvements</h2>
+<p>Building and testing the first revision of the boards showed several hardware changes that would make the software simpler and the system more reliable. The references below are to <a href="https://kaushikgunasekaren.github.io/kgunase7_RAS304_F26/04-Schematic/schematic/">Kaushik's Driver Nano 3 schematic</a> and the <a href="../06-team-block-diagram/">team block diagram</a>; the full list for that board is on its <a href="https://kaushikgunasekaren.github.io/kgunase7_RAS304_F26/08-Hardware-V2/Hardware-V2/">Hardware V2.0 page</a>.</p>
+<ol>
+<li>
+<p><strong>Star wiring instead of a daisy chain.</strong> In the final system the main Nano's signal for Driver Nano 3 passes through two other boards before it arrives. Every extra connector is another place for a bad contact, and bytes were lost until the chain was reseated. Version 2 would give each driver its own ribbon from the main Nano's board, so a fault in one cable affects only one joint. This matches the one-UART-per-joint software design.</p>
+</li>
+<li>
+<p><strong>Protected, keyed UART connectors.</strong> On version 1 the ribbon header J2 on Driver Nano 3 connects the UART pins straight to the Nano (UART_RX to RC7 and TP6, UART_TX to RC6 and TP7). Version 2 would add a pull-up resistor and a small series resistor on each UART line, and a shrouded, keyed header on every board, so the cable cannot be inserted backwards or offset and an unplugged cable cannot create stray bytes. The software then no longer has to rely on a weak internal pull-up.</p>
+</li>
+<li>
+<p><strong>Wire the return line to the main Nano.</strong> The drivers can already send sensor data on ribbon pin 2, but the main Nano does not read it. Routing each driver's TX to a UART RX on the main Nano's board would let the main Nano show faults and IMU events on its status LED, completing steps 7 and 8 of the main controller process.</p>
+</li>
+<li>
+<p><strong>Hand-solderable motor drivers.</strong> Driver Nano 3's DRV8833 (HTSSOP-16 with a thermal pad, 0.65 mm pitch) failed after solder bridges and rework, and an external L298N module was used instead. Version 2 would use a driver package that can be hand-soldered and inspected, or a socket for a driver module, plus test points on the driver's internal supplies (VINT, VCP) and fault pin.</p>
+</li>
+<li>
+<p><strong>Current sensing that works with any driver.</strong> The stall check depends on the sense resistor and MCP601 amplifier on Driver Nano 3's schematic, which only see the DRV8833's current. Moving the sense resistor into the motor's ground return would restore current-based stall detection with any driver and let the software drop the move timeout as the only stall check.</p>
+</li>
+<li>
+<p><strong>Sensors on board connectors, not loose wires.</strong> The GY-521 IMU and the position pot are wired to header pins with loose jumpers. Keyed connectors for each sensor (or the IMU placed on the board) would prevent wiring mistakes and wires pulling loose while the leg moves.</p>
+</li>
+<li>
+<p><strong>Power that allows USB and the board supply at once.</strong> Driver Nano 3's JP1 shunt must be removed whenever USB is plugged in for programming or monitoring. An ideal-diode or power-mux part would let the board run from its own supply while a PC is connected, which makes debugging the running system safer.</p>
+</li>
+</ol>
 <h2 id="external-design-review-software-design-rationale">External Design Review — Software Design Rationale</h2>
 <p>The software is divided by hardware responsibility to match the four-controller block diagram. The main controller manages movement calculations and distributes commands, while the driver controllers translate those commands into local actuator or servo actions and return sensor and fault information. This organization avoids putting all peripheral handling into the main control loop and gives each team member a subsystem that can be tested independently.</p>
 <p>The proposed sequence initializes communication and hardware first, checks relevant inputs, processes a command, applies the permitted output, and reports status. Checking limit switches before and during actuator commands is intended to prevent continued commanded motion into an active travel limit. Communication-loss handling is included because a driver must not continue an old movement command indefinitely when the main controller is no longer communicating.</p>
@@ -1867,13 +2006,13 @@
         
         
           
-          <a href="../brainstorming-process/" class="md-footer__link md-footer__link--next" aria-label="Next: Brainstorming Process">
+          <a href="../resources/" class="md-footer__link md-footer__link--next" aria-label="Next: Resources">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Brainstorming Process
+                Resources
               </div>
             </div>
             <div class="md-footer__button md-icon">

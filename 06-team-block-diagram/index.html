@@ -342,7 +342,45 @@
   
     
   
-  Software Proposal
+  Software Design
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../resources/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Resources
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../reflection/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Reflection
 
       </a>
     </li>
@@ -1003,6 +1041,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#message-structure-design-and-decisions-final" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Message Structure Design and Decisions (Final)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#top-5-software-design-changes-since-the-proposal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Top 5 Software Design Changes Since the Proposal
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#development-status" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1074,7 +1134,61 @@
   <span class="md-ellipsis">
     
   
-    Software Proposal
+    Software Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Resources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reflection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reflection
   
 
     
@@ -1520,6 +1634,28 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#message-structure-design-and-decisions-final" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Message Structure Design and Decisions (Final)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#top-5-software-design-changes-since-the-proposal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Top 5 Software Design Changes Since the Proposal
+      
+    </span>
+  </a>
   
 </li>
       
@@ -2225,21 +2361,35 @@
 </tbody>
 </table>
 <hr>
-<h2 id="development-status">Development Status</h2>
-<p>The block diagram and communication structure represent the team's current proposed design.</p>
-<p>The following items still need to be finalized:</p>
+<h2 id="message-structure-design-and-decisions-final">Message Structure Design and Decisions (Final)</h2>
+<p>The proposal above planned a framed message with destination, command, value and status fields, and named commands such as MOVE, STOP and STATUS. The final design is much simpler, and the reasons are below.</p>
 <ul>
-<li>Servo and linear actuator models</li>
-<li>Motor driver circuits</li>
-<li>UART pin assignments and baud rate</li>
-<li>Ribbon cable pinout</li>
-<li>Power distribution</li>
-<li>Diagnostic display</li>
-<li>Final sensor connections</li>
-<li>Communication message format</li>
-<li>Safety testing</li>
+<li><strong>One UART per joint instead of a shared bus with addresses.</strong> The main Nano (PIC18F57Q43) has enough UART peripherals to give each driver Nano its own link: joint 1 on UART1, joint 2 on UART2 and joint 3 on UART3. Because each link has only one receiver, a destination field is not needed.</li>
+<li><strong>One raw byte per update.</strong> The main Nano sends each joint angle as a single byte, <code>UARTn_Write((uint8_t)angle)</code>, in whole degrees (0–255), once each time a new set of angles is entered on the IR remote or solved by inverse kinematics. With only one command type (go to this angle), a command field and framing characters are not needed, and a driver acts on a new angle within about 1 ms of the byte arriving (one byte at 9600 baud).</li>
+<li><strong>Hold the last command.</strong> Because the main Nano sends a byte only when an angle changes, the drivers hold the last target until a new byte arrives, instead of stopping on a communication timeout.</li>
+<li><strong>Return line kept, but optional.</strong> Driver Nano 3 sends an ASCII line <code>I,&lt;ax_mg&gt;,&lt;ay_mg&gt;,&lt;az_mg&gt;,&lt;peak_jerk_mgps&gt;,&lt;imu_ok&gt;,&lt;pot_deg&gt;</code> at 20 Hz. The main Nano's code does not read it yet, so the line is used for bench testing and is kept for later use.</li>
+<li><strong>Robustness on the receiving end.</strong> Each byte with a UART framing error is dropped, and the receive pin has a pull-up so an unplugged ribbon idles high instead of producing stray bytes.</li>
 </ul>
-<p>The diagrams and tables will be updated as the team completes the hardware and software design.</p>
+<h2 id="top-5-software-design-changes-since-the-proposal">Top 5 Software Design Changes Since the Proposal</h2>
+<ol>
+<li>
+<p><strong>Framed command messages replaced by a single raw byte.</strong> The proposal's <a href="#proposed-message-structure">message structure</a> had destination, command, value and status fields. When the main Nano's code was written, the only command any driver needed was a target angle, and each driver already had its own UART. Sending one byte per joint removed the parsing and framing code on both ends and made the link easy to test by sending single bytes from a PC. The cost is that there is no checksum, so the drivers drop bytes with framing errors and clamp each angle to the joint's safe range. This changes step 6 of the <a href="#main-controller-process">main controller process</a> ("send movement commands") and step 2 of the <a href="#driver-controller-process">driver controller process</a> ("wait for a valid command").</p>
+</li>
+<li>
+<p><strong>Communication-loss stop turned off.</strong> The proposal's <a href="#communication-loss">communication loss</a> rule stopped a driver when commands stopped arriving. The main Nano sends a byte only when an angle changes, so with a timeout every joint would stop between remote entries. The drivers now hold the last target, and the motor stops when it reaches it. A comm-loss timeout can be turned back on with one build flag if the main Nano later sends angles periodically.</p>
+</li>
+<li>
+<p><strong>Feedback is not read by the main Nano yet.</strong> Step 7 of the <a href="#main-controller-process">main controller process</a> ("receive feedback from the sensors") and step 7 of the driver process were planned as a two-way exchange. In the final code the main Nano only transmits. Driver Nano 3 still sends its IMU and pot data, which was used during testing to watch the joint from a PC, but fault checks now run on each driver board on its own (step 6 of the driver process) instead of on the main Nano.</p>
+</li>
+<li>
+<p><strong>Stall detection moved from current sensing to a move timeout.</strong> The proposal's <a href="#fault-response-table">fault responses</a> used motor current to detect a stall. On Driver Nano 3 the on-board DRV8833 failed during bring-up, and the replacement L298N module's current bypasses the board's sense resistor. The driver software now stops the motor with a stall fault if a move has not reached its target within 3 s, which also catches a motor wired to turn its position pot the wrong way.</p>
+</li>
+<li>
+<p><strong>Open-loop fallback for position.</strong> Each joint was planned to run closed loop on its position sensor. To test the communication link before Driver Nano 3's pot P-3 was coupled to its motor, the driver software gained an open-loop mode that estimates the angle from drive time and a measured motor speed (433°/s). The final build runs closed loop on the coupled pot, and the open-loop mode remains as a build option for bench tests. This affects step 4 of the <a href="#driver-controller-process">driver controller process</a> ("control the assigned motor or actuator").</p>
+</li>
+</ol>
+<h2 id="development-status">Development Status</h2>
+<p>The team's final design uses UART at 9600 baud, 8N1, on ribbon pins 1 (main Nano to driver), 2 (driver to main Nano) and 8 (GND), with the raw-byte angle format above. For the final system the main Nano's signal reaches Driver Nano 3 through a daisy chain: Preston's main Nano → Akshan's board → Bex's board (pass-through) → Driver Nano 3. This path was verified on 11 Dec 2026 (angles 10, 10, 20, 10, 198 and 60 received and followed). Details of each board are on the individual datasheets linked on the <a href="../">home page</a>.</p>
 <h2 id="external-design-review-architecture-rationale">External Design Review — Architecture Rationale</h2>
 <p>The team selected four PIC18F57Q43 Curiosity Nano boards to separate movement planning from individual hardware control. Preston's main controller handles kinematics and system coordination. Akshan's controller handles the servo and proposed display. Bex's Driver Nano 2 handles linear actuator A, pressure feedback, limit switches, and its status indicator. Kaushik's controller handles the linear actuator B joint, IMU data, and sensor feedback. This allocation matches the team responsibilities documented above and makes it possible to develop and troubleshoot each subsystem separately.</p>
 <p>UART is the planned method for sharing movement commands and status. The block diagram and message structure must be read together: the diagram identifies the devices and connections, while the message section describes what information is intended to cross those connections. Actual UART wiring, pin configuration, and communication timing must be verified before integration.</p>
@@ -2340,13 +2490,13 @@
         
         
           
-          <a href="../07-Software%20Proposal/" class="md-footer__link md-footer__link--next" aria-label="Next: Software Proposal">
+          <a href="../07-Software%20Proposal/" class="md-footer__link md-footer__link--next" aria-label="Next: Software Design">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Software Proposal
+                Software Design
               </div>
             </div>
             <div class="md-footer__button md-icon">
