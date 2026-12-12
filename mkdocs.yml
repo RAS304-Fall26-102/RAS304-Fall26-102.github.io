@@ -39,7 +39,9 @@ nav:
   - Product Requirements: 04-Product-Requirements.md
   - Design Ideation: 05-design-ideation.md
   - Team Block Diagram: 06-team-block-diagram.md
-  - Software Proposal: "07-Software Proposal.md"
+  - Software Design: "07-Software Proposal.md"
+  - Resources: resources.md
+  - Reflection: reflection.md
   - Brainstorming Process: brainstorming-process.md
 
 markdown_extensions:

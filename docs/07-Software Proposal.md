@@ -1,10 +1,10 @@
 
 
-# Software Proposal
+# Software Design
 
 ## Overview
 
-The purpose of this software proposal is to explain how our team plans to control one leg of a six-legged robotic spider.
+The purpose of this software design (first written as the software proposal) is to explain how our team plans to control one leg of a six-legged robotic spider.
 
 The design uses four PIC18F57Q43 Curiosity Nano microcontrollers. One Nano handles the main calculations and commands, while the other three control motors, actuators, and sensors.
 
@@ -270,6 +270,25 @@ The team will test the individual controllers before combining them into the com
 - Final software testing
 
 The software proposal will continue to be updated as the team finalizes the hardware and begins programming.
+
+
+## Version 2.0: Hardware Improvements
+
+Building and testing the first revision of the boards showed several hardware changes that would make the software simpler and the system more reliable. The references below are to [Kaushik's Driver Nano 3 schematic](https://kaushikgunasekaren.github.io/kgunase7_RAS304_F26/04-Schematic/schematic/) and the [team block diagram](06-team-block-diagram.md); the full list for that board is on its [Hardware V2.0 page](https://kaushikgunasekaren.github.io/kgunase7_RAS304_F26/08-Hardware-V2/Hardware-V2/).
+
+1. **Star wiring instead of a daisy chain.** In the final system the main Nano's signal for Driver Nano 3 passes through two other boards before it arrives. Every extra connector is another place for a bad contact, and bytes were lost until the chain was reseated. Version 2 would give each driver its own ribbon from the main Nano's board, so a fault in one cable affects only one joint. This matches the one-UART-per-joint software design.
+
+2. **Protected, keyed UART connectors.** On version 1 the ribbon header J2 on Driver Nano 3 connects the UART pins straight to the Nano (UART_RX to RC7 and TP6, UART_TX to RC6 and TP7). Version 2 would add a pull-up resistor and a small series resistor on each UART line, and a shrouded, keyed header on every board, so the cable cannot be inserted backwards or offset and an unplugged cable cannot create stray bytes. The software then no longer has to rely on a weak internal pull-up.
+
+3. **Wire the return line to the main Nano.** The drivers can already send sensor data on ribbon pin 2, but the main Nano does not read it. Routing each driver's TX to a UART RX on the main Nano's board would let the main Nano show faults and IMU events on its status LED, completing steps 7 and 8 of the main controller process.
+
+4. **Hand-solderable motor drivers.** Driver Nano 3's DRV8833 (HTSSOP-16 with a thermal pad, 0.65 mm pitch) failed after solder bridges and rework, and an external L298N module was used instead. Version 2 would use a driver package that can be hand-soldered and inspected, or a socket for a driver module, plus test points on the driver's internal supplies (VINT, VCP) and fault pin.
+
+5. **Current sensing that works with any driver.** The stall check depends on the sense resistor and MCP601 amplifier on Driver Nano 3's schematic, which only see the DRV8833's current. Moving the sense resistor into the motor's ground return would restore current-based stall detection with any driver and let the software drop the move timeout as the only stall check.
+
+6. **Sensors on board connectors, not loose wires.** The GY-521 IMU and the position pot are wired to header pins with loose jumpers. Keyed connectors for each sensor (or the IMU placed on the board) would prevent wiring mistakes and wires pulling loose while the leg moves.
+
+7. **Power that allows USB and the board supply at once.** Driver Nano 3's JP1 shunt must be removed whenever USB is plugged in for programming or monitoring. An ideal-diode or power-mux part would let the board run from its own supply while a PC is connected, which makes debugging the running system safer.
 
 ## External Design Review — Software Design Rationale
 

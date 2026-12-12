@@ -342,23 +342,31 @@ The software should reject commands that request movement outside the allowed ra
 
 ---
 
+## Message Structure Design and Decisions (Final)
+
+The proposal above planned a framed message with destination, command, value and status fields, and named commands such as MOVE, STOP and STATUS. The final design is much simpler, and the reasons are below.
+
+* **One UART per joint instead of a shared bus with addresses.** The main Nano (PIC18F57Q43) has enough UART peripherals to give each driver Nano its own link: joint 1 on UART1, joint 2 on UART2 and joint 3 on UART3. Because each link has only one receiver, a destination field is not needed.
+* **One raw byte per update.** The main Nano sends each joint angle as a single byte, `UARTn_Write((uint8_t)angle)`, in whole degrees (0&ndash;255), once each time a new set of angles is entered on the IR remote or solved by inverse kinematics. With only one command type (go to this angle), a command field and framing characters are not needed, and a driver acts on a new angle within about 1 ms of the byte arriving (one byte at 9600 baud).
+* **Hold the last command.** Because the main Nano sends a byte only when an angle changes, the drivers hold the last target until a new byte arrives, instead of stopping on a communication timeout.
+* **Return line kept, but optional.** Driver Nano 3 sends an ASCII line `I,<ax_mg>,<ay_mg>,<az_mg>,<peak_jerk_mgps>,<imu_ok>,<pot_deg>` at 20 Hz. The main Nano's code does not read it yet, so the line is used for bench testing and is kept for later use.
+* **Robustness on the receiving end.** Each byte with a UART framing error is dropped, and the receive pin has a pull-up so an unplugged ribbon idles high instead of producing stray bytes.
+
+## Top 5 Software Design Changes Since the Proposal
+
+1. **Framed command messages replaced by a single raw byte.** The proposal's [message structure](#proposed-message-structure) had destination, command, value and status fields. When the main Nano's code was written, the only command any driver needed was a target angle, and each driver already had its own UART. Sending one byte per joint removed the parsing and framing code on both ends and made the link easy to test by sending single bytes from a PC. The cost is that there is no checksum, so the drivers drop bytes with framing errors and clamp each angle to the joint's safe range. This changes step 6 of the [main controller process](#main-controller-process) ("send movement commands") and step 2 of the [driver controller process](#driver-controller-process) ("wait for a valid command").
+
+2. **Communication-loss stop turned off.** The proposal's [communication loss](#communication-loss) rule stopped a driver when commands stopped arriving. The main Nano sends a byte only when an angle changes, so with a timeout every joint would stop between remote entries. The drivers now hold the last target, and the motor stops when it reaches it. A comm-loss timeout can be turned back on with one build flag if the main Nano later sends angles periodically.
+
+3. **Feedback is not read by the main Nano yet.** Step 7 of the [main controller process](#main-controller-process) ("receive feedback from the sensors") and step 7 of the driver process were planned as a two-way exchange. In the final code the main Nano only transmits. Driver Nano 3 still sends its IMU and pot data, which was used during testing to watch the joint from a PC, but fault checks now run on each driver board on its own (step 6 of the driver process) instead of on the main Nano.
+
+4. **Stall detection moved from current sensing to a move timeout.** The proposal's [fault responses](#fault-response-table) used motor current to detect a stall. On Driver Nano 3 the on-board DRV8833 failed during bring-up, and the replacement L298N module's current bypasses the board's sense resistor. The driver software now stops the motor with a stall fault if a move has not reached its target within 3 s, which also catches a motor wired to turn its position pot the wrong way.
+
+5. **Open-loop fallback for position.** Each joint was planned to run closed loop on its position sensor. To test the communication link before Driver Nano 3's pot P-3 was coupled to its motor, the driver software gained an open-loop mode that estimates the angle from drive time and a measured motor speed (433°/s). The final build runs closed loop on the coupled pot, and the open-loop mode remains as a build option for bench tests. This affects step 4 of the [driver controller process](#driver-controller-process) ("control the assigned motor or actuator").
+
 ## Development Status
 
-The block diagram and communication structure represent the team's current proposed design.
-
-The following items still need to be finalized:
-
-- Servo and linear actuator models
-- Motor driver circuits
-- UART pin assignments and baud rate
-- Ribbon cable pinout
-- Power distribution
-- Diagnostic display
-- Final sensor connections
-- Communication message format
-- Safety testing
-
-The diagrams and tables will be updated as the team completes the hardware and software design.
+The team's final design uses UART at 9600 baud, 8N1, on ribbon pins 1 (main Nano to driver), 2 (driver to main Nano) and 8 (GND), with the raw-byte angle format above. For the final system the main Nano's signal reaches Driver Nano 3 through a daisy chain: Preston's main Nano → Akshan's board → Bex's board (pass-through) → Driver Nano 3. This path was verified on 11 Dec 2026 (angles 10, 10, 20, 10, 198 and 60 received and followed). Details of each board are on the individual datasheets linked on the [home page](index.md).
 
 ## External Design Review — Architecture Rationale
 
